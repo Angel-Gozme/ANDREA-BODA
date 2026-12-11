@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>El Secreto de las Guardianas: Los Primeros Brotes de Luz</title>
-<meta name="claude:search" content="Juego de aventura 3D para el navegador sobre el cuidado de la naturaleza. Eliges a una de seis guardianas del bosque, exploras un mapa y completas 18 minijuegos ambientales para devolver la vida al Árbol de la Vida. Estilo cuento ilustrado, parecido a un juego de plataformas infantil educativo.">
+<meta name="claude:search" content="Juego de aventura 3D para el navegador sobre el cuidado de la naturaleza. Eliges a una de seis guardianas del bosque, exploras un mapa y completas 18 minijuegos ambientales para devolver la vida al Árbol de la Vida. Cada guardiana tiene un arma distinta de bolitas azules para disipar nubes de smog. Estilo cuento ilustrado, parecido a un juego de plataformas infantil educativo.">
 <meta name="theme-color" content="#0b140e">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
@@ -99,6 +99,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ctl{top:62px}
 #guide{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 14px;font:700 12px var(--sans);white-space:nowrap}
 #garr{transition:transform .12s linear}
+#btnFire,#btnAim{border-color:#59c8ff;color:#bfe9ff}
+#xh{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #59c8ff;border-radius:50%;opacity:0;transition:opacity .15s,border-color .1s,transform .1s;box-shadow:0 0 10px rgba(89,200,255,.8),inset 0 0 6px rgba(89,200,255,.5)}
+#xh::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
+#xh.hit{border-color:#ffd36b;transform:scale(1.25)}
+#hpBox{position:absolute;top:56px;left:50%;transform:translateX(-50%);padding:6px 14px;font:700 13px var(--sans);text-align:center;white-space:nowrap}
+#nsp{font-size:11px;opacity:.8;font-weight:600;margin-top:2px}
+#dmg{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(220,30,30,.55))}
+#guide{top:112px}
+@media(max-width:700px){#hpBox{left:auto;right:12px;transform:none;top:104px}#guide{top:60px}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 .t-head>*,.carousel-ui{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.carousel-ui{animation-delay:.35s}
 @media(max-width:700px){#starsBox{right:60px}#guide{left:auto;right:12px;transform:none;top:60px}}
@@ -136,8 +145,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="hud">
   <div id="obj" class="p"></div>
   <div id="starsBox" class="p">⭐ Estrellas de Luz: <span id="scount">0</span> / 18</div>
-  <div id="ctl" class="p"><b>WASD / Flechas</b> mover<br><b>Ratón</b> cámara<br><b>1-6 / Tab</b> cambiar guardiana<br><b>Espacio</b> misión<br><b>Shift</b> hada / animal<br><b>J</b> saltar<br><b>M</b> sonido</div>
+  <div id="ctl" class="p"><b>WASD / Flechas</b> mover<br><b>Ratón</b> cámara<br><b>1-6 / Tab</b> cambiar guardiana<br><b>Espacio</b> misión<br><b>Shift</b> hada / animal<br><b>Clic derecho / Q</b> apuntar<br><b>Clic / F</b> disparar<br><b>J</b> saltar<br><b>M</b> sonido</div>
   <div id="guide" class="p"><svg id="garr" width="18" height="18" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#ffd36b"/></svg><span id="gtxt"></span></div>
+  <div id="xh"></div><div id="hpBox" class="p"><span id="hpH"></span><div id="nsp"></div></div><div id="dmg"></div>
   <div id="gs"></div>
   <div id="pr" class="p"></div>
   <div id="msg" class="p"></div>
@@ -146,6 +156,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div id="joyBase"><div id="joyKnob"></div></div>
     <div id="actBtns">
       <button class="abtn" id="btnAbility">✨ Don / Puzle (Espacio)</button>
+      <button class="abtn" id="btnAim">Apuntar</button>
+      <button class="abtn" id="btnFire">Disparar (F)</button>
       <button class="abtn" id="btnForm">🧚 Hada / Animal (Shift)</button>
     </div>
   </div>
@@ -200,6 +212,10 @@ function sfx(type){
       o.type="sine";o.frequency.setValueAtTime(340,now);o.frequency.exponentialRampToValueAtTime(760,now+.25);
       g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+.28);
       o.start(now);o.stop(now+.3);
+    }else if(type==="shoot"){
+      o.type="sine";o.frequency.setValueAtTime(980,now);o.frequency.exponentialRampToValueAtTime(420,now+.09);
+      g.gain.setValueAtTime(.07,now);g.gain.exponentialRampToValueAtTime(.001,now+.1);
+      o.start(now);o.stop(now+.11);
     }else if(type==="err"){
       o.type="sawtooth";o.frequency.setValueAtTime(190,now);o.frequency.linearRampToValueAtTime(140,now+.18);
       g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+.2);
@@ -1020,7 +1036,7 @@ function beast(i){
   return g;
 }
 
-function setModel(){if(gm)P.remove(gm);gm=(form?beast:fairy)(cur);P.add(gm)}
+function setModel(){if(gm)P.remove(gm);gm=(form?beast:fairy)(cur);P.add(gm);if(wpn)P.remove(wpn);wpn=gunModel(cur);P.add(wpn)}
 
 // ---------- CARRUSEL 3D DE LA PANTALLA DE INICIO ----------
 function buildCarouselUI(){
@@ -1086,7 +1102,7 @@ function updateTaskHUD(){
   $("scount").textContent=stars;
   var myTasks=TASKS.filter(function(t){return t.g===cur});
   var doneCnt=myTasks.filter(function(t){return t.done}).length;
-  var html="<b>"+G[cur].full+" ("+doneCnt+"/3 tareas)</b><div id='taskList'>";
+  var html="<b>"+G[cur].full+" ("+doneCnt+"/3 tareas)</b><div style='font-size:12px;margin-top:3px'>🔫 "+W[cur].n+"<br>"+"Smog disipado: "+kills+"</div><div id='taskList'>";
   myTasks.forEach(function(t){
     html+="<div class='titem"+(t.done?" ok":"")+"'>"+(t.done?"✅":"⭐")+" "+t.title+"</div>";
   });
@@ -1182,7 +1198,7 @@ function completeTask(task){
   if(stars>=TASKS.length){
     setTimeout(function(){
       $("fade").style.opacity=1;
-      setTimeout(function(){$("fade").style.opacity=0;cine(OUTRO,function(){setSt("end")})},650);
+      setTimeout(function(){$("fade").style.opacity=0;resetCombat();cine(OUTRO,function(){setSt("end")})},650);
     },1800);
   }
 }
@@ -1452,11 +1468,11 @@ function cineStep(dt){
   if(bt>4.4)next();
 }
 function start(){
-  cur=carIdx;form=0;camSnap=true;
+  cur=carIdx;form=0;camSnap=true;resetCombat();
   setSt("play");paint();
   P.position.set(2,0,4);yaw=Math.PI/2;P.rotation.y=-Math.PI/2;
   setModel();gs();updateTaskHUD();
-  msg("¡Explora todo el bosque sin límites! Usa 1-6 para cambiar de Guardiana y Espacio para los minijuegos.",6000);
+  msg("¡Explora todo el bosque sin límites! Usa 1-6 para cambiar de guardiana, Espacio para las misiones y clic derecho para apuntar y clic izquierdo para disparar al smog.",6000);
 }
 
 // ---------- COLISIÓN LIBRE Y ALTURA DEL TERRENO ----------
@@ -1543,6 +1559,7 @@ function play(dt,t){
   }
   $("pr").style.display=pr?"block":"none";$("pr").textContent=pr;
 
+  combat(dt,t);
   var gt=null,gd=1e9;
   TASKS.forEach(function(k){if(k.done||k.g!==cur)return;var d=Math.hypot(k.x-P.position.x,k.z-P.position.z);if(d<gd){gd=d;gt=k}});
   var showG=false;
@@ -1559,10 +1576,215 @@ function play(dt,t){
   $("guide").style.display=showG?"flex":"none";
   var cd=12.5,cp=pitch;
   ctg.set(P.position.x+Math.sin(yaw)*cd*Math.cos(cp),P.position.y+cd*Math.sin(cp)+1.3,P.position.z+Math.cos(yaw)*cd*Math.cos(cp));
-  if(camSnap){cam.position.copy(ctg);camSnap=false}else cam.position.lerp(ctg,1-Math.exp(-dt*12));
-  cam.lookAt(P.position.x,P.position.y+1.4,P.position.z);
+  var ad=K(pitch-.48,-.6,.6),adx=-Math.sin(yaw)*Math.cos(ad),ady=-Math.sin(ad),adz=-Math.cos(yaw)*Math.cos(ad);
+  if(aimK>.001){
+    ctg.x+=((P.position.x+Math.sin(yaw)*3.6+Math.cos(yaw)*.9)-ctg.x)*aimK;
+    ctg.y+=((P.position.y+1.9)-ctg.y)*aimK;
+    ctg.z+=((P.position.z+Math.cos(yaw)*3.6-Math.sin(yaw)*.9)-ctg.z)*aimK;
+  }
+  if(camSnap){cam.position.copy(ctg);camSnap=false}else cam.position.lerp(ctg,1-Math.exp(-dt*(aimK>.5?28:12)));
+  lk2.set(P.position.x,P.position.y+1.4,P.position.z).lerp(tmp2.set(cam.position.x+adx*20,cam.position.y+ady*20,cam.position.z+adz*20),aimK);cam.lookAt(lk2);
 }
 
+// ---------- ARMAS Y ENEMIGOS ----------
+var W=[
+  {n:"Pistola Brote",c:0x2e9e4a,cd:.32,spd:28,sz:.2,dmg:1,s:1},
+  {n:"Cañón de Burbujas",c:0x1b8aa6,cd:.85,spd:18,sz:.42,dmg:1,sp:3.2,s:1.7},
+  {n:"Abanico de Brisa",c:0xb07cf0,cd:.6,spd:24,sz:.17,dmg:1,mul:3,s:1.2},
+  {n:"Lanzabellotas",c:0xd47a38,cd:.55,spd:20,sz:.3,dmg:2,sp:1.8,s:1.4},
+  {n:"Ráfaga de Néctar",c:0xff4f8b,cd:.11,spd:34,sz:.12,dmg:.5,s:.8},
+  {n:"Pistola Guía",c:0x3b8e4c,cd:.45,spd:20,sz:.2,dmg:1,home:1,s:1}
+];
+var FACTS=["El smog nace de quemar basura y de los humos. Reciclar y caminar ayudan.","Los árboles limpian el aire que respiramos.","Apagar las luces que no usas reduce la contaminación.","Plantar un árbol es un regalo para el aire de mañana."];
+var MAXE=3,SPAWN_EVERY=12;
+var en=[],pj=[],ep=[],kills=0,hp=5,fireT=0,spawnT=8,inv=0,rg=0,mFire=false,rmb=false,tAim=false,aimK=0,wpn=null,aimTgt=null,lastSec=-1;
+var tap=false,rayO=new T.Vector3(),rayD=new T.Vector3(),tmpV=new T.Vector3(),lk2=new T.Vector3(),tmp2=new T.Vector3();
+var spitMat=new T.MeshStandardMaterial({color:0x2c3a1c,emissive:0x8bd12a,emissiveIntensity:1.1,roughness:.4}),spitHalo=new T.MeshBasicMaterial({color:0x9acd32,transparent:true,opacity:.35,blending:2,depthWrite:false});
+var pjGeo=SP(1,12,10),pjMat=new T.MeshStandardMaterial({color:0x3aa8ff,emissive:0x2a9bff,emissiveIntensity:1.3,roughness:.3}),haloGeo=SP(1.9,10,8);
+var ret=new T.Mesh(new T.TorusGeometry(.5,.06,8,24),new T.MeshBasicMaterial({color:0x59c8ff,transparent:true,opacity:.85,depthTest:false}));
+ret.rotation.x=Math.PI/2;ret.renderOrder=5;ret.visible=false;sc.add(ret);
+function gunModel(i){
+  var g=new T.Group(),w=W[i];
+  var body=M(new T.BoxGeometry(.1,.14,.34),w.c,0,0,0,0,.4);
+  var barrel=M(CY(.035,.042,.26,10),0xf5f0e6,0,.05,.26,0,.4);barrel.rotation.x=Math.PI/2;barrel.scale.set(w.s,1,w.s);
+  var tip=M(SP(.05,10,8),0x59c8ff,0,.05,.4,0x59c8ff);tip.scale.setScalar(w.s);
+  var grip=M(new T.BoxGeometry(.07,.16,.08),0x3b2a1a,0,-.13,-.08,0,.7);
+  g.add(body,barrel,tip,grip);
+  g.position.set(form?.3:.27,form?.75:.95,.25);
+  return g;
+}
+function updHP(){$("hpH").textContent="Vitalidad "+"❤️".repeat(Math.max(0,hp))+"🖤".repeat(Math.max(0,5-hp))}
+function mkEnemy(x,z){
+  var big=Math.random()<.4,s=big?1.5:1,g=new T.Group(),eye=big?0xff3b2a:0xff9a2a;
+  var body=M(SP(.8,20,16),0x3e4549,0,0,0,0,.95);body.material.emissiveIntensity=1;g.add(body);
+  for(var k=0;k<8;k++){
+    var a=k*.785,r=.7+(k%3)*.12;
+    g.add(M(SP(.38+(k%3)*.07,12,10),k%2?0x6d777b:0x505a5e,Math.cos(a)*r,(k%2?.35:-.3)+Math.sin(k)*.15,Math.sin(a)*r*.8-.1,0,.95));
+  }
+  var aura=new T.Mesh(SP(1.45,14,10),new T.MeshBasicMaterial({color:0x9acd32,transparent:true,opacity:.14,blending:2,depthWrite:false}));g.add(aura);
+  [-1,1].forEach(function(k){
+    var ey=M(SP(.19,12,10),eye,k*.3,.2,.68,eye,.3);ey.material.emissiveIntensity=1.4;ey.scale.set(1.15,.8,.6);ey.rotation.z=-k*.35;
+    var br=M(new T.BoxGeometry(.38,.08,.06),0x15191b,k*.3,.42,.75,0,.6);br.rotation.z=-k*.5;
+    g.add(ey,M(SP(.07,8,8),0x111111,k*.3,.18,.82),br);
+  });
+  g.add(M(new T.BoxGeometry(.5,.2,.1),0x0e1112,0,-.14,.76,0,.6));
+  for(var q=-1;q<=1;q++){var th=M(CO(.05,.14,6),0xe9e4d2,q*.16,-.06,.8,0,.5);th.rotation.x=Math.PI;g.add(th)}
+  if(big)for(var sp=0;sp<7;sp++){var sa=sp*.9,sk=M(CO(.12,.4,6),0x2b3134,Math.cos(sa)*.7,.62+Math.sin(sp)*.1,Math.sin(sa)*.7-.1,0,.8);sk.rotation.set(Math.sin(sa)*.7,0,-Math.cos(sa)*.7);g.add(sk)}
+  var bar=new T.Group(),bb=new T.Mesh(new T.PlaneGeometry(1.2,.14),new T.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.75,depthTest:false})),bf=new T.Mesh(new T.PlaneGeometry(1.2,.14),new T.MeshBasicMaterial({color:0x7fe08a,depthTest:false}));
+  bb.renderOrder=6;bf.renderOrder=7;bf.position.z=.01;bar.add(bb,bf);sc.add(bar);
+  g.scale.setScalar(s);g.position.set(x,fy(x,z)+1.1*s,z);sc.add(g);
+  en.push({g:g,b:body,au:aura,bar:bar,bf:bf,hp:big?6:3,mx:big?6:3,s:s,big:big,sp:big?1.7:3,fl:0,ph:Math.random()*6,sT:2+Math.random()*2});
+}
+function dropEnemy(e){sc.remove(e.g);sc.remove(e.bar);var i=en.indexOf(e);if(i>=0)en.splice(i,1)}
+function hurt(e,d){
+  e.hp-=d;e.fl=.12;
+  if(e.hp<=0){
+    burst(e.g.position.x,e.g.position.y,e.g.position.z,0x59c8ff,24,6);burst(e.g.position.x,e.g.position.y,e.g.position.z,0xffffff,10,4);
+    dropEnemy(e);kills++;sfx("pop");updateTaskHUD();
+    if(kills%5===0)msg("☁️ ¡Smog disipado! "+FACTS[(kills/5-1)%FACTS.length|0],4200);
+  }
+}
+function resetCombat(){
+  en.slice().forEach(dropEnemy);pj.concat(ep).forEach(function(p){sc.remove(p.m)});pj=[];ep=[];
+  hp=5;kills=0;fireT=0;spawnT=8;inv=0;rg=0;mFire=false;rmb=false;aimK=0;lastSec=-1;ret.visible=false;updHP();
+}
+function hitP(n,dx,dz){
+  if(inv>0)return;
+  hp-=n;inv=1.2;rg=0;sfx("err");burst(P.position.x,1.2,P.position.z,0xc0392b,12,5);
+  var d=$("dmg");d.style.transition="none";d.style.opacity=1;void d.offsetWidth;d.style.transition="opacity .6s";d.style.opacity=0;
+  var l=Math.hypot(dx,dz)||1;P.position.x+=dx/l*2.2;P.position.z+=dz/l*2.2;
+  if(hp<=0){
+    en.slice().forEach(dropEnemy);ep.forEach(function(p){sc.remove(p.m)});ep=[];hp=5;spawnT=SPAWN_EVERY;P.position.set(2,0,4);
+    msg("El smog te agotó. Vuelves a la entrada, ¡inténtalo de nuevo!",3600);
+  }
+  updHP();
+}
+function aimPoint(){
+  var best=1e9,hitE=null;
+  en.forEach(function(e){
+    tmpV.copy(e.g.position).sub(rayO);var t=tmpV.dot(rayD);if(t<2)return;
+    var r=.95*e.s+.35;
+    if(tmpV.lengthSq()-t*t<r*r&&t<best){best=t;hitE=e}
+  });
+  aimTgt=hitE;
+  return hitE?hitE.g.position:tmpV.copy(rayO).addScaledVector(rayD,60);
+}
+function shoot(){
+  var w=W[cur],ax=-Math.sin(yaw),az=-Math.cos(yaw),aim=aimK>.5;
+  var mx=P.position.x+ax*.9,my=P.position.y+1,mz=P.position.z+az*.9,dx=ax,dy=0,dz=az,flat=false;
+  if(aim){var pt=aimPoint();dx=pt.x-mx;dy=pt.y-my;dz=pt.z-mz}
+  else if(aimTgt){dx=aimTgt.g.position.x-mx;dy=aimTgt.g.position.y-my;dz=aimTgt.g.position.z-mz}
+  else flat=true;
+  var l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
+  P.rotation.y=Math.atan2(dx,dz);
+  var n=w.mul||1;
+  for(var k=0;k<n;k++){
+    var a=(k-(n-1)/2)*.22,ca=Math.cos(a),sa=Math.sin(a),vx=dx*ca-dz*sa,vz=dx*sa+dz*ca;
+    var m=new T.Mesh(pjGeo,pjMat);m.scale.setScalar(w.sz);
+    m.add(new T.Mesh(haloGeo,w.hm||(w.hm=new T.MeshBasicMaterial({color:w.c,transparent:true,opacity:.35,blending:2,depthWrite:false}))));
+    m.position.set(mx,my,mz);sc.add(m);
+    pj.push({m:m,vx:vx*w.spd,vy:dy*w.spd,vz:vz*w.spd,l:0,w:w,flat:flat});
+  }
+  sfx("shoot");
+}
+function combat(dt,t){
+  var want=(rmb||keys.KeyQ||tAim)&&!dlg&&!mgOpen;
+  aimK+=((want?1:0)-aimK)*Math.min(1,dt*10);
+  $("xh").style.opacity=aimK>.5?1:0;
+  if(dlg||mgOpen){ret.visible=false;return}
+  var ax=-Math.sin(yaw),az=-Math.cos(yaw),aim=aimK>.5,i,j;
+  aimTgt=null;
+  if(aim){cam.getWorldDirection(rayD);rayO.copy(cam.position);aimPoint();P.rotation.y=Math.atan2(ax,az)}
+  else{
+    var best=.5;
+    en.forEach(function(e){
+      var vx=e.g.position.x-P.position.x,vz=e.g.position.z-P.position.z,d=Math.hypot(vx,vz);
+      if(d>40||d<1)return;
+      var a=Math.abs(Math.atan2(vx*az-vz*ax,vx*ax+vz*az));
+      if(a<best){best=a;aimTgt=e}
+    });
+  }
+  $("xh").className=aim&&aimTgt?"hit":"";
+  if(aim)ret.visible=false;
+  else{
+    var rx,rz;
+    if(aimTgt){rx=aimTgt.g.position.x;rz=aimTgt.g.position.z;ret.material.color.setHex(0xffd36b)}
+    else{rx=P.position.x+ax*9;rz=P.position.z+az*9;ret.material.color.setHex(0x59c8ff)}
+    ret.visible=true;ret.position.set(rx,fy(rx,rz)+.3,rz);ret.scale.setScalar(1+Math.sin(t*6)*.12);
+  }
+
+  fireT-=dt;inv-=dt;rg+=dt;
+  if((keys.KeyF||mFire||tap)&&fireT<=0){shoot();fireT=W[cur].cd}
+  tap=false;
+  if(rg>15&&hp<5){hp++;rg=0;updHP()}
+
+  if(en.length<MAXE){
+    spawnT-=dt;
+    if(spawnT<=0){
+      spawnT=2;
+      for(var q=0;q<10;q++){
+        var sx=-1-Math.random()*89,sz=(Math.random()-.5)*44,sd=Math.hypot(sx-P.position.x,sz-P.position.z);
+        if(sd>16&&sd<34&&Math.hypot(sx,sz)>8){mkEnemy(sx,sz);spawnT=SPAWN_EVERY;break}
+      }
+    }
+  }
+  var sec=en.length<MAXE?Math.ceil(spawnT):-1;
+  if(sec!==lastSec){lastSec=sec;$("nsp").textContent=sec<0?"Smog en el bosque: "+en.length+" de "+MAXE:"Próximo smog en "+sec+" s"}
+
+  en.slice().forEach(function(e){
+    if(en.indexOf(e)<0)return;
+    var p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1,stop=e.big?11:1.8;
+    if(d>stop){p.x+=dx/d*e.sp*dt;p.z+=dz/d*e.sp*dt}
+    else if(e.big&&d<8){p.x-=dx/d*e.sp*dt;p.z-=dz/d*e.sp*dt}
+    p.y=fy(p.x,p.z)+1.1*e.s+Math.sin(t*2+e.ph)*.25;
+    e.g.rotation.y=Math.atan2(dx,dz);e.au.scale.setScalar(1+Math.sin(t*3+e.ph)*.06);
+    e.fl=Math.max(0,e.fl-dt);e.b.material.emissive.setHex(e.fl>0?0x2f8fff:0);
+    var r=Math.max(0,e.hp/e.mx);
+    e.bar.position.set(p.x,p.y+1.4*e.s+.5,p.z);e.bar.lookAt(cam.position);e.bf.scale.x=Math.max(.001,r);e.bf.position.x=-(1-r)*.6;
+    e.sT-=dt;
+    if(e.big&&e.sT<=0&&d<26){
+      e.sT=3.2;
+      var m=new T.Mesh(pjGeo,spitMat);m.scale.setScalar(.34);m.add(new T.Mesh(haloGeo,spitHalo));m.position.set(p.x,p.y+.2,p.z);sc.add(m);
+      var tx=P.position.x-p.x,ty=P.position.y+1-m.position.y,tz=P.position.z-p.z,l=Math.hypot(tx,ty,tz)||1;
+      ep.push({m:m,vx:tx/l*12,vy:ty/l*12,vz:tz/l*12,l:0});sfx("morph");
+    }
+    if(d<1.2*e.s+.9)hitP(e.big?2:1,dx,dz);
+  });
+  P.visible=inv<=0||Math.floor(t*14)%2===0;
+
+  for(i=ep.length-1;i>=0;i--){
+    var q2=ep[i],mp=q2.m.position;q2.l+=dt;
+    mp.x+=q2.vx*dt;mp.y+=q2.vy*dt;mp.z+=q2.vz*dt;
+    var hitPl=mp.distanceTo(tmpV.set(P.position.x,P.position.y+1,P.position.z))<1.1;
+    if(hitPl)hitP(1,q2.vx,q2.vz);
+    if(hitPl||q2.l>4){burst(mp.x,mp.y,mp.z,0x9acd32,6,3);sc.remove(q2.m);ep.splice(i,1)}
+  }
+
+  for(i=pj.length-1;i>=0;i--){
+    var pr=pj[i],m2=pr.m,w=pr.w;pr.l+=dt;
+    if(w.home){
+      var tg=null,bd=1e9;
+      en.forEach(function(e){var d=m2.position.distanceTo(e.g.position);if(d<bd){bd=d;tg=e}});
+      if(tg&&bd<30){
+        var hx=tg.g.position.x-m2.position.x,hy=tg.g.position.y-m2.position.y,hz=tg.g.position.z-m2.position.z,hl=Math.hypot(hx,hy,hz)||1,kk=Math.min(1,dt*5);
+        pr.vx+=(hx/hl*w.spd-pr.vx)*kk;pr.vy+=(hy/hl*w.spd-pr.vy)*kk;pr.vz+=(hz/hl*w.spd-pr.vz)*kk;
+      }
+    }
+    m2.position.x+=pr.vx*dt;m2.position.z+=pr.vz*dt;
+    if(pr.flat)m2.position.y=fy(m2.position.x,m2.position.z)+1;else m2.position.y+=pr.vy*dt;
+    var hit=null;
+    for(j=0;j<en.length;j++)if(m2.position.distanceTo(en[j].g.position)<.95*en[j].s+w.sz+.25){hit=en[j];break}
+    var gnd=!pr.flat&&m2.position.y<fy(m2.position.x,m2.position.z)+.1;
+    if(hit||gnd||pr.l>1.8){
+      if(hit){
+        var tgs=w.sp?en.filter(function(e){return m2.position.distanceTo(e.g.position)<w.sp+e.s}):[hit];
+        tgs.forEach(function(e){hurt(e,w.dmg)});
+      }
+      burst(m2.position.x,m2.position.y,m2.position.z,0x59c8ff,w.sp?14:6,4);
+      sc.remove(m2);pj.splice(i,1);
+    }
+  }
+}
 var clk=new T.Clock(),firstFrame=true;
 function loop(){
   requestAnimationFrame(loop);
@@ -1628,7 +1850,9 @@ addEventListener("keydown",function(e){
 });
 addEventListener("keyup",function(e){keys[e.code]=0});
 
-cv.addEventListener("pointerdown",function(){
+cv.addEventListener("pointerdown",function(e){
+  if(e.pointerType=="mouse"&&e.button==0&&st=="play"&&!mgOpen)mFire=true;
+  if(e.button==2)rmb=true;
   if(st=="cine")next();
   if(st=="play"&&!mgOpen&&cv.requestPointerLock&&!document.pointerLockElement)try{cv.requestPointerLock()}catch(x){}
 });
@@ -1636,7 +1860,7 @@ cv.addEventListener("pointermove",function(e){
   if(st!="play"||mgOpen)return;
   if(document.pointerLockElement===cv||e.buttons&1){
     yaw-=e.movementX*.004;
-    pitch=K(pitch+e.movementY*.003,.15,1.1);
+    pitch=K(pitch+e.movementY*.003,aimK>.5?0:.15,1.1);
   }
 });
 
@@ -1652,6 +1876,13 @@ joyBase.addEventListener("pointermove",function(e){
 });
 joyBase.addEventListener("pointerup",function(){joyActive=false;joyKnob.style.transform="translate(0,0)";joyVec.x=0;joyVec.y=0});
 $("snd").onclick=function(){sfx("pop");setMute(!muted)};
+addEventListener("pointerup",function(e){mFire=false;if(e.button==2)rmb=false});
+cv.addEventListener("contextmenu",function(e){e.preventDefault()});
+addEventListener("mousedown",function(e){if(st!="play"||mgOpen||e.target!==cv)return;if(e.button==0){mFire=true;tap=true}if(e.button==2)rmb=true});
+addEventListener("mouseup",function(e){if(e.button==0)mFire=false;if(e.button==2)rmb=false});
+cv.addEventListener("pointermove",function(e){if(e.pointerType=="mouse"&&st=="play"){mFire=!!(e.buttons&1);rmb=!!(e.buttons&2)}});
+$("btnAim").onclick=function(){tAim=!tAim;this.style.background=tAim?"#2a6d8f":""};
+$("btnFire").addEventListener("pointerdown",function(){mFire=true});
 $("btnAbility").onclick=ability;
 $("btnForm").onclick=trans;
 
